@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="bn" class="h-full bg-slate-100 text-slate-800">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daily Routine Manager - ডেইলি রুটিন প্রোগ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Hind Siliguri & Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Hind Siliguri', 'Inter', 'sans-serif'],
+            mono: ['Inter', 'monospace'],
+          },
+          colors: {
+            offwhite: '#f8fafc',
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    body { fontFamily: 'Hind Siliguri', 'Inter', sans-serif; background-color: #f8fafc; }
+    
+    /* কাস্টম অফ-হোয়াইট স্ক্রলবার */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    /* গ্রিড সেল স্টাইলিং */
+    .routine-grid-cell {
+      min-width: 110px;
+      height: 76px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .routine-grid-cell:active {
+      transform: scale(0.96);
+    }
+
+    /* আজকের বার হাইলাইট */
+    .today-highlight-col {
+      background: rgba(245, 158, 11, 0.08) !important;
+      border-left: 2px solid #f59e0b !important;
+      border-right: 2px solid #f59e0b !important;
+    }
+
+    .slide-tab-active {
+      border-bottom: 3px solid #0284c7;
+      color: #0284c7;
+      background: #ffffff;
+      font-weight: 700;
+    }
+
+    /* লাইভ ট্র্যাকার পালস */
+    .live-pulse {
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse-green 2s infinite;
+    }
+    @keyframes pulse-green {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    
+    /* প্রিন্ট অপ্টিমাইজেশন */
+    @media print {
+      .no-print { display: none !important; }
+      .print-area { width: 100% !important; overflow: visible !important; }
+      body { background: white !important; color: black !important; }
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col bg-slate-100 text-slate-800 antialiased selection:bg-cyan-600 selection:text-white">
+
+  <!-- অফ-হোয়াইট প্রিমিয়াম অ্যাপ বার / হেডার -->
+  <header class="no-print bg-white border-b border-slate-200 text-slate-800 shadow-sm sticky top-0 z-30">
+    
+    <!-- টাইটেল এবং লাইভ ঘড়ি -->
+    <div class="px-3 py-2 sm:px-4 sm:py-2.5 flex items-center justify-between max-w-7xl mx-auto gap-2">
+      
+      <!-- অ্যাপ লোগো ও নাম -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 border border-sky-200 flex items-center justify-center font-bold text-sky-600 text-xl shadow-sm">
+          <i class="fa-solid fa-calendar-check"></i>
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg leading-tight tracking-wide flex items-center gap-1.5 text-slate-900">
+            <span>Daily Routine</span>
+            <span class="text-[9px] bg-sky-100 text-sky-700 border border-sky-300 px-1.5 py-0.2 rounded font-mono uppercase font-bold">PRO</span>
+          </h1>
+          <p class="text-[11px] text-slate-500 font-medium">ডেইলি রুটিন প্রোগ</p>
+        </div>
+      </div>
+
+      <!-- রিয়েল-টাইম লাইভ ঘড়ি, ডেট ও নোটিফিকেশন পারমিশন ইন্ডিকেটর -->
+      <div class="hidden xs:flex flex-col items-end justify-center bg-slate-50 px-3 py-1 rounded-xl border border-slate-200 text-right">
+        <div class="flex items-center gap-1.5 text-xs font-mono font-bold text-sky-700">
+          <i class="fa-regular fa-clock text-[10px] animate-pulse"></i>
+          <span id="live-time-display">00:00:00 AM</span>
+        </div>
+        <div class="text-[10px] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
+          <i class="fa-regular fa-calendar-days text-[10px] text-amber-500"></i>
+          <span id="live-date-display">Loading Date...</span>
+        </div>
+      </div>
+
+      <!-- থ্রি-ডট (Three Dot ⋮) সেটিং বাটন -->
+      <div class="flex items-center gap-1.5">
+        <button onclick="requestNotificationPermission()" id="btn-notify-perm" class="w-9 h-9 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-600 flex items-center justify-center transition border border-amber-200 text-sm" title="Enable Notifications / নোটিফিকেশন অন করুন">
+          <i class="fa-solid fa-bell"></i>
+        </button>
+        <button onclick="toggleSettingsModal()" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 flex items-center justify-center text-slate-700 transition-all text-lg border border-slate-300" title="Settings / সেটিংস">
+          <i class="fa-solid fa-ellipsis-vertical"></i>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- মোবাইল স্ক্রিনে লাইভ ঘড়ি ও তারিখ -->
+    <div class="xs:hidden bg-slate-50 border-t border-slate-200 px-3 py-1 flex items-center justify-between text-[11px] font-mono text-slate-600">
+      <span class="text-sky-700 font-bold flex items-center gap-1">
+        <i class="fa-regular fa-clock text-[10px]"></i> <span id="mobile-live-time">00:00:00 AM</span>
+      </span>
+      <span id="mobile-live-date" class="text-slate-500">Loading...</span>
+    </div>
+
+    <!-- লাইভ রুটিন ট্র্যাকার ভিজ্যুয়াল বার (LIVE RUNNING CLASS STATUS) -->
+    <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white text-xs py-1.5 px-3 border-y border-slate-800 shadow-inner overflow-hidden">
+      <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-1 sm:gap-4 font-mono">
+        <!-- স্কুল রুটিন লাইভ স্ট্যাটাস -->
+        <div class="flex items-center gap-2 truncate">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 live-pulse"></span>
+          <span class="text-emerald-400 font-bold text-[10px] uppercase tracking-wider">School Live:</span>
+          <span id="live-status-school" class="truncate text-slate-200 font-sans text-xs">নো ক্লাস এই মুহূর্তে</span>
+        </div>
+        <!-- টিউশন রুটিন লাইভ স্ট্যাটাস -->
+        <div class="flex items-center gap-2 truncate border-t sm:border-t-0 border-slate-800 pt-0.5 sm:pt-0">
+          <span class="w-2 h-2 rounded-full bg-sky-400 live-pulse"></span>
+          <span class="text-sky-400 font-bold text-[10px] uppercase tracking-wider">Tuition Live:</span>
+          <span id="live-status-tuition" class="truncate text-slate-200 font-sans text-xs">নো টিউশন এই মুহূর্তে</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ৩টি স্লাইড বার (TAB 1, TAB 2, TAB 3) -->
+    <div class="bg-slate-100 border-t border-slate-200">
+      <div class="max-w-7xl mx-auto grid grid-cols-3 text-center text-xs sm:text-sm font-semibold">
+        <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-slide slide-tab-active py-2.5 sm:py-3 transition-all flex items-center justify-center gap-1.5 border-r border-slate-200">
+          <i class="fa-solid fa-school text-xs"></i>
+          <span id="label-tab1" class="truncate">School / স্কুল</span>
+        </button>
+        <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-slide py-2.5 sm:py-3 text-slate-600 hover:text-slate-900 hover:bg-white transition-all flex items-center justify-center gap-1.5 border-r border-slate-200">
+          <i class="fa-solid fa-graduation-cap text-xs"></i>
+          <span id="label-tab2" class="truncate">Tuition / টিউশন</span>
+        </button>
+        <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-slide py-2.5 sm:py-3 text-slate-600 hover:text-slate-900 hover:bg-white transition-all flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-book-open text-xs"></i>
+          <span id="label-tab3" class="truncate">Coaching / কোচিং</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- প্রধান কনটেন্ট এরিয়া (অফ-হোয়াইট মিনিমাল ছক) -->
+  <main class="flex-1 overflow-x-auto p-2 sm:p-4 print-area max-w-7xl mx-auto w-full">
+
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto relative" id="table-scroll-container">
+        <table class="w-full text-center border-collapse">
+          
+          <!-- টেবিল হেডার: Period এবং ৭টি বার (সোম - রবি) -->
+          <thead>
+            <tr class="bg-slate-100 text-slate-800 text-xs sm:text-sm font-bold select-none border-b border-slate-200" id="routine-header-row">
+              <!-- বাম কোণার পিরিয়ড হেডার -->
+              <th class="p-2.5 w-24 bg-sky-100 text-sky-800 border border-slate-200 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
+                Period / পিরিয়ড
+              </th>
+              <!-- ৭ দিনের হেডার ডায়নামিকালি আসবে -->
+            </tr>
+          </thead>
+
+          <!-- পিরিয়ড রো -->
+          <tbody id="routine-grid-body" class="divide-y divide-slate-200">
+            <!-- জাভাস্ক্রিপ্ট দিয়ে জেনারেট হবে -->
+          </tbody>
+
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- টোস্ট নোটিফিকেশন -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-slate-800 flex items-center gap-2 text-sm font-medium">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+    <span id="toast-msg">কাজ সফলভাবে আপডেট হয়েছে!</span>
+  </div>
+
+  <!-- ১. ছক/ক্লাস এডিট করার পপআপ মোডাল -->
+  <div id="edit-cell-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden border border-slate-200 text-slate-800">
+      <div class="p-3.5 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+        <h3 id="cell-modal-title" class="font-bold text-sm flex items-center gap-2 text-sky-700">
+          <i class="fa-solid fa-pen-to-square"></i> Edit Period Info / এডিট পিরিয়ড
+        </h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 w-7 h-7 rounded-lg flex items-center justify-center hover:bg-slate-200">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <form id="cell-form" onsubmit="saveCellData(event)" class="p-4 space-y-3 text-left">
+        <input type="hidden" id="edit-period-idx">
+        <input type="hidden" id="edit-day-key">
+
+        <!-- বিষয় / নাম -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Class / Subject Name (বিষয়ের নাম) *</label>
+          <input type="text" id="input-subject" placeholder="e.g. Higher Math, বাংলা" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-sky-500 font-semibold">
+        </div>
+
+        <!-- সময় (সময় নোটিফিকেশন ও অ্যালার্মের জন্য) -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Start Time / শুরুর সময়</label>
+            <input type="time" id="input-start-time" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">End Time / শেষের সময়</label>
+            <input type="time" id="input-end-time" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 focus:outline-none focus:border-sky-500">
+          </div>
+        </div>
+
+        <!-- সাবটাইটেল (শিক্ষক / রুম) -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Teacher / Room / Note (শিক্ষক/রুম)</label>
+          <input type="text" id="input-subtext" placeholder="e.g. রফিক স্যার / Room 102" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-sky-500">
+        </div>
+
+        <!-- কালার চয়েস -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">Cell Color Theme / থিম রঙ</label>
+          <div class="grid grid-cols-6 gap-2" id="color-picker-grid">
+            <!-- জাভাস্ক্রিপ্ট দ্বারা লোড হবে -->
+          </div>
+        </div>
+
+        <!-- বাটনসমূহ -->
+        <div class="flex items-center justify-between pt-3 border-t border-slate-200">
+          <button type="button" onclick="clearCellData()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-rose-200">
+            <i class="fa-solid fa-trash-can"></i> Clear / মুছুন
+          </button>
+
+          <div class="flex gap-2">
+            <button type="button" onclick="closeEditModal()" class="px-3.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-semibold transition">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-600/30 transition flex items-center gap-1">
+              <i class="fa-solid fa-floppy-disk"></i> Save / সেভ
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ২. থ্রি-ডট (Three-Dot ⋮) সেটিংস ও অল কন্ট্রোল মোডাল (অ্যালার্ম ও নোটিফিকেশন সহ) -->
+  <div id="settings-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200 text-slate-800">
+      <div class="p-4 bg-slate-900 text-white flex justify-between items-center">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i class="fa-solid fa-sliders text-sky-400"></i> Settings & Alarm Control / সেটিং প্যানেল
+        </h3>
+        <button onclick="toggleSettingsModal()" class="text-slate-400 hover:text-white w-7 h-7 rounded-lg flex items-center justify-center hover:bg-slate-800">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4 max-h-[75vh] overflow-y-auto text-left text-xs">
+        
+        <!-- ১. অ্যালার্ম ও নোটিফিকেশন সেটিং (Class Alarm & Notification Manager) -->
+        <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-amber-800 text-xs uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-bell text-amber-600"></i> Notification & Alarm / নোটিফিকেশন অ্যালার্ম
+            </h4>
+            <button onclick="playTestAlarmSound()" class="px-2 py-0.5 bg-amber-200 text-amber-900 rounded font-bold text-[10px] hover:bg-amber-300">
+              <i class="fa-solid fa-volume-high mr-0.5"></i> সাউন্ড টেস্ট
+            </button>
+          </div>
+
+          <p class="text-[11px] text-slate-600">প্রতিদিন ৩টি নোটিফিকেশন সময় এবং নির্দিষ্ট ক্লাসের অ্যালার্ম সেট করুন:</p>
+
+          <!-- ৩ বার ডেইলি রিমাইন্ডার সেট -->
+          <div class="bg-white p-2.5 rounded-lg border border-amber-200 space-y-2">
+            <span class="font-bold text-[11px] text-amber-900 block">Daily 3 Reminders / দৈনিক ৩টি রিমাইন্ডার সময়:</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div>
+                <label class="text-[10px] text-slate-500">সকাল (Morning)</label>
+                <input type="time" id="notify-time-1" value="08:00" class="w-full bg-slate-50 border border-slate-300 rounded px-1.5 py-1 text-xs">
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500">দুপুর (Noon)</label>
+                <input type="time" id="notify-time-2" value="13:00" class="w-full bg-slate-50 border border-slate-300 rounded px-1.5 py-1 text-xs">
+              </div>
+              <div>
+                <label class="text-[10px] text-slate-500">সন্ধ্যা (Evening)</label>
+                <input type="time" id="notify-time-3" value="19:00" class="w-full bg-slate-50 border border-slate-300 rounded px-1.5 py-1 text-xs">
+              </div>
+            </div>
+            <button onclick="saveNotificationSchedule()" class="w-full py-1.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded text-[11px] transition">
+              <i class="fa-solid fa-check mr-1"></i> ৩টি নোটিফিকেশন সময় সেভ করুন
+            </button>
+          </div>
+        </div>
+
+        <!-- ২. আজকের দিনকে প্রথমে রাখার সুইচার -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <div>
+              <h4 class="font-bold text-slate-800 text-xs uppercase tracking-wider">Today First Order / আজকের বার প্রথমে রাখা</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5">স্বয়ংক্রিয়ভাবে আজকের দিনটিকে প্রথমে আনবে</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="toggle-today-first" onchange="toggleBringTodayFirst(this.checked)" class="sr-only peer">
+              <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-600"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- ৩. স্লাইড বার ৩টির কাস্টম নাম পরিবর্তন -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+          <h4 class="font-bold text-sky-700 text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-pen mr-1"></i> Custom Slide Titles / ৩টি স্লাইডের নাম
+          </h4>
+          <div class="space-y-2">
+            <div>
+              <label class="text-[11px] text-slate-600">TAB 1 Title:</label>
+              <input type="text" id="setting-tab1-name" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-600">TAB 2 Title:</label>
+              <input type="text" id="setting-tab2-name" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
+            </div>
+            <div>
+              <label class="text-[11px] text-slate-600">TAB 3 Title:</label>
+              <input type="text" id="setting-tab3-name" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-800">
+            </div>
+          </div>
+          <button onclick="saveTabNames()" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg transition">
+            Update Titles / নাম পরিবর্তন করুন
+          </button>
+        </div>
+
+        <!-- ৪. পিরিয়ড সংখ্যা কাস্টমাইজেশন -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <h4 class="font-bold text-emerald-700 text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-arrows-up-down mr-1"></i> Period Count / পিরিয়ড সংখ্যা
+          </h4>
+          <div class="flex items-center gap-3">
+            <button onclick="changePeriodCount(-1)" class="flex-1 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold rounded-lg transition border border-rose-300">
+              - ১টি কমান
+            </button>
+            <span id="period-count-label" class="font-black text-sm px-3 text-slate-800">৮টি</span>
+            <button onclick="changePeriodCount(1)" class="flex-1 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold rounded-lg transition border border-emerald-300">
+              + ১টি বাড়ান
+            </button>
+          </div>
+        </div>
+
+        <!-- ৫. প্রিন্ট / PDF অপশন -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <h4 class="font-bold text-blue-700 text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-print mr-1"></i> Print / PDF Export
+          </h4>
+          <button onclick="window.print()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg transition flex items-center justify-center gap-2 shadow-sm">
+            <i class="fa-solid fa-file-pdf"></i> Print Routine / রুটিন প্রিন্ট
+          </button>
+        </div>
+
+        <!-- ৬. ব্যাকআপ ও রিস্টোর -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+          <h4 class="font-bold text-purple-700 text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-database mr-1"></i> Backup & Restore / ব্যাকআপ
+          </h4>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportBackupData()" class="py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg transition">
+              <i class="fa-solid fa-download mr-1"></i> Download
+            </button>
+            <label class="py-2 bg-slate-800 hover:bg-slate-900 text-white font-semibold rounded-lg transition text-center cursor-pointer">
+              <i class="fa-solid fa-upload mr-1"></i> Import
+              <input type="file" id="import-json-file" onchange="importBackupData(event)" class="hidden" accept=".json">
+            </label>
+          </div>
+        </div>
+
+        <!-- ৭. রিসেট অপশন -->
+        <div class="bg-rose-50 p-3.5 rounded-xl border border-rose-200 space-y-2">
+          <h4 class="font-bold text-rose-700 uppercase tracking-wider">Reset Routine / রিস্টোর</h4>
+          <button onclick="resetToDemoData()" class="w-full py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Demo Data
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- জাভাস্ক্রিপ্ট অ্যাপ লজিক -->
+  <script>
+    // সপ্তাহের ৭ দিন
+    const MASTER_DAYS = [
+      { key: 'mon', nameBn: 'সোম', nameEn: 'Mon', dayIdx: 1 },
+      { key: 'tue', nameBn: 'মঙ্গল', nameEn: 'Tue', dayIdx: 2 },
+      { key: 'wed', nameBn: 'বুধ', nameEn: 'Wed', dayIdx: 3 },
+      { key: 'thu', nameBn: 'বৃহঃ', nameEn: 'Thu', dayIdx: 4 },
+      { key: 'fri', nameBn: 'শুক্র', nameEn: 'Fri', dayIdx: 5 },
+      { key: 'sat', nameBn: 'শনি', nameEn: 'Sat', dayIdx: 6 },
+      { key: 'sun', nameBn: 'রবি', nameEn: 'Sun', dayIdx: 0 }
+    ];
+
+    // অফ-হোয়াইট ব্যাকগ্রাউন্ডের সাথে মানানসই প্রিমিয়াম কালার
+    const CELL_COLORS = [
+      { id: 'sky', bg: 'bg-sky-100 border border-sky-300', text: 'text-sky-900', name: 'স্কাই ব্লু' },
+      { id: 'cyan', bg: 'bg-cyan-100 border border-cyan-300', text: 'text-cyan-900', name: 'সাইয়ান' },
+      { id: 'amber', bg: 'bg-amber-100 border border-amber-300', text: 'text-amber-900', name: 'হলুদ' },
+      { id: 'emerald', bg: 'bg-emerald-100 border border-emerald-300', text: 'text-emerald-900', name: 'সবুজ' },
+      { id: 'purple', bg: 'bg-purple-100 border border-purple-300', text: 'text-purple-900', name: 'বেগুনি' },
+      { id: 'indigo', bg: 'bg-indigo-100 border border-indigo-300', text: 'text-indigo-900', name: 'ইন্ডিগো' }
+    ];
+
+    // স্লাইড বার টাইটেল
+    let tabNames = {
+      tab1: 'School / স্কুল',
+      tab2: 'Tuition / টিউশন',
+      tab3: 'Coaching / কোচিং'
+    };
+
+    let totalPeriods = 8;
+    let currentTab = 'tab1';
+    let bringTodayFirst = true;
+
+    // ৩টি দৈনিক নোটিফিকেশন সময়
+    let notifySchedule = ['08:00', '13:00', '19:00'];
+
+    // ডাটাবেস
+    let masterData = { tab1: {}, tab2: {}, tab3: {} };
+
+    // ডিফল্ট ডাটা
+    function getInitialDemoData() {
+      return {
+        tab1: {
+          0: { mon: { text: "বাংলা ১ম", startTime: "10:00", endTime: "10:45", color: "sky" }, tue: { text: "English 1st", startTime: "10:00", endTime: "10:45", color: "cyan" }, thu: { text: "Mathematics", startTime: "10:00", endTime: "10:45", color: "amber" }, fri: { text: "Physics", startTime: "09:00", endTime: "09:45", color: "purple" }, sat: { text: "Chemistry", startTime: "10:00", endTime: "10:45", color: "emerald" }, sun: { text: "Biology", startTime: "10:00", endTime: "10:45", color: "indigo" } },
+          1: { mon: { text: "Physics Lab", startTime: "10:45", endTime: "11:30", color: "purple" }, tue: { text: "Higher Math", startTime: "10:45", endTime: "11:30", color: "amber" }, wed: { text: "ICT / আইসিটি", startTime: "10:00", endTime: "10:45", color: "sky" }, thu: { text: "বাংলা ২য়", startTime: "10:45", endTime: "11:30", color: "sky" } }
+        },
+        tab2: {
+          0: { mon: { text: "Math Coaching", startTime: "17:00", endTime: "18:30", color: "amber" }, wed: { text: "English Tuition", startTime: "17:30", endTime: "19:00", color: "cyan" } },
+          1: { tue: { text: "Physics Private", startTime: "07:00", endTime: "08:30", color: "purple" }, fri: { text: "Chemistry Care", startTime: "08:00", endTime: "09:30", color: "emerald" } }
+        },
+        tab3: {
+          0: { sat: { text: "Weekly Model Test", startTime: "09:00", endTime: "11:00", color: "indigo" } }
+        }
+      };
+    }
+
+    function getTodayKey() {
+      const todayIdx = new Date().getDay();
+      const foundObj = MASTER_DAYS.find(d => d.dayIdx === todayIdx);
+      return foundObj ? foundObj.key : 'mon';
+    }
+
+    // অ্যাপ চালুকরণ
+    window.addEventListener('DOMContentLoaded', () => {
+      startLiveClockAndTracker();
+      loadStorageData();
+      renderColorPicker();
+      renderGrid();
+      checkNotificationSupport();
+    });
+
+    // ১. নোটিফিকেশন পারমিশন ও সাপোর্ট চেক
+    function checkNotificationSupport() {
+      if ('Notification' in window) {
+        if (Notification.permission === 'granted') {
+          document.getElementById('btn-notify-perm').classList.replace('text-amber-600', 'text-emerald-600');
+        }
+      }
+    }
+
+    function requestNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('আপনার ব্রাউজার নোটিফিকেশন সাপোর্ট করে না', 'rose');
+        return;
+      }
+      Notification.requestPermission().then(permission => {
+        if (permission === 'granted') {
+          showToast('নোটিফিকেশন পারমিশন অন করা হয়েছে!');
+          document.getElementById('btn-notify-perm').classList.replace('text-amber-600', 'text-emerald-600');
+          sendWebNotification('ডেইলি রুটিন প্রোগ', 'নোটিফিকেশন ও অ্যালার্ম অ্যালার্ট এখন সক্রিয় আছে!');
+        } else {
+          showToast('নোটিফিকেশন পারমিশন ব্লক করা হয়েছে', 'rose');
+        }
+      });
+    }
+
+    // নোটিফিকেশন পপআপ পাঠানো
+    function sendWebNotification(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, {
+          body: body,
+          icon: 'https://cdn-icons-png.flaticon.com/512/2693/2693507.png'
+        });
+      }
+    }
+
+    // অডিও অ্যালার্ম সাউন্ড প্লে করা (Web Audio Synthesizer)
+    function playTestAlarmSound() {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 tone
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 1.2);
+        showToast('অ্যালার্ম সাউন্ড টেস্ট সম্পন্ন!');
+      } catch (e) {
+        showToast('অডিও অ্যালার্ম প্লে করা সম্ভব হয়নি', 'rose');
+      }
+    }
+
+    // ২. লাইভ ডিজিটাল ঘড়ি ও রিয়েল-টাইম ক্লাস ট্র্যাকার
+    function startLiveClockAndTracker() {
+      function updateAll() {
+        const now = new Date();
+        
+        let hours = now.getHours();
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12 || 12;
+        const timeStr = `${String(hours).padStart(2, '0')}:${minutes}:${seconds} ${ampm}`;
+
+        const daysBn = ['রবিবার', 'সোমবার', 'মঙ্গলবার', 'বুধবার', 'বৃহস্পতিবার', 'শুক্রবার', 'শনিবার'];
+        const daysEn = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const monthsBn = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+        
+        const dayBn = daysBn[now.getDay()];
+        const dayEn = daysEn[now.getDay()];
+        const dateNum = now.getDate();
+        const monthStr = monthsBn[now.getMonth()];
+        const yearNum = now.getFullYear();
+
+        const dateStr = `${dayEn} (${dayBn}), ${dateNum} ${monthStr} ${yearNum}`;
+
+        document.getElementById('live-time-display').innerText = timeStr;
+        document.getElementById('live-date-display').innerText = dateStr;
+        
+        document.getElementById('mobile-live-time').innerText = timeStr;
+        document.getElementById('mobile-live-date').innerText = `${dayEn}, ${dateNum}/${now.getMonth()+1}/${yearNum}`;
+
+        // লাইভ ক্লাস ট্র্যাকিং (স্কুল ও টিউশন)
+        updateLiveClassTracker(now);
+
+        // ৩টি নির্দিষ্ট নোটিফিকেশন চেক
+        checkScheduledNotifications(now);
+      }
+
+      updateAll();
+      setInterval(updateAll, 1000);
+    }
+
+    // লাইভ ক্লাস ট্র্যাকার আপডেট করা
+    function updateLiveClassTracker(nowObj) {
+      const todayKey = getTodayKey();
+      const currentMin = nowObj.getHours() * 60 + nowObj.getMinutes();
+
+      // ১. স্কুল রুটিন স্ট্যাটাস
+      const schoolClasses = getDayClasses('tab1', todayKey);
+      const activeSchool = findCurrentOrNextClass(schoolClasses, currentMin);
+      document.getElementById('live-status-school').innerText = activeSchool;
+
+      // ২. টিউশন রুটিন স্ট্যাটাস
+      const tuitionClasses = getDayClasses('tab2', todayKey);
+      const activeTuition = findCurrentOrNextClass(tuitionClasses, currentMin);
+      document.getElementById('live-status-tuition').innerText = activeTuition;
+    }
+
+    function getDayClasses(tabKey, dayKey) {
+      const list = [];
+      const grid = masterData[tabKey] || {};
+      Object.keys(grid).forEach(pIdx => {
+        if (grid[pIdx] && grid[pIdx][dayKey]) {
+          list.push(grid[pIdx][dayKey]);
+        }
+      });
+      return list;
+    }
+
+    function findCurrentOrNextClass(classList, currentMin) {
+      if (!classList || classList.length === 0) return 'আজ কোনো ক্লাস নির্ধারিত নেই';
+
+      for (let cls of classList) {
+        if (cls.startTime && cls.endTime) {
+          const [sh, sm] = cls.startTime.split(':').map(Number);
+          const [eh, em] = cls.endTime.split(':').map(Number);
+          const startMin = sh * 60 + sm;
+          const endMin = eh * 60 + em;
+
+          if (currentMin >= startMin && currentMin <= endMin) {
+            return `[চলতি ক্লাস] ${cls.text} (${formatTime(cls.startTime)} - ${formatTime(cls.endTime)})`;
+          } else if (currentMin < startMin) {
+            return `[পরবর্তী ক্লাস] ${cls.text} (${formatTime(cls.startTime)} এ)`;
+          }
+        } else if (cls.text) {
+          return `${cls.text}`;
+        }
+      }
+      return 'আজকের নির্ধারিত ক্লাসসমূহ সম্পন্ন হয়েছে';
+    }
+
+    function formatTime(timeStr) {
+      if (!timeStr) return '';
+      const [h, m] = timeStr.split(':');
+      let hour = parseInt(h, 10);
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      hour = hour % 12 || 12;
+      return `${hour}:${m} ${ampm}`;
+    }
+
+    let lastTriggeredMinute = '';
+    function checkScheduledNotifications(nowObj) {
+      const curTimeStr = `${String(nowObj.getHours()).padStart(2, '0')}:${String(nowObj.getMinutes()).padStart(2, '0')}`;
+      const sec = nowObj.getSeconds();
+
+      if (sec === 0 && curTimeStr !== lastTriggeredMinute) {
+        if (notifySchedule.includes(curTimeStr)) {
+          lastTriggeredMinute = curTimeStr;
+          sendWebNotification('দৈনিক রুটিন রিমাইন্ডার', `সময় ${curTimeStr} - আপনার আজকের ক্লাস রুটিন চেক করুন!`);
+          playTestAlarmSound();
+        }
+      }
+    }
+
+    // স্টোরেজ লোড
+    function loadStorageData() {
+      const savedMaster = localStorage.getItem('routine_offwhite_master_v6');
+      const savedTabs = localStorage.getItem('routine_offwhite_tabs_v6');
+      const savedPeriods = localStorage.getItem('routine_offwhite_periods_v6');
+      const savedBringToday = localStorage.getItem('routine_offwhite_today_v6');
+      const savedNotify = localStorage.getItem('routine_offwhite_notify_times_v6');
+
+      if (savedMaster) {
+        try { masterData = JSON.parse(savedMaster); } catch(e) { masterData = getInitialDemoData(); }
+      } else {
+        masterData = getInitialDemoData();
+        saveStorageData();
+      }
+
+      if (savedTabs) {
+        try { tabNames = JSON.parse(savedTabs); } catch(e) {}
+      }
+
+      if (savedPeriods) {
+        totalPeriods = parseInt(savedPeriods, 10) || 8;
+      }
+
+      if (savedBringToday !== null) {
+        bringTodayFirst = savedBringToday === 'true';
+      }
+
+      if (savedNotify) {
+        try {
+          notifySchedule = JSON.parse(savedNotify);
+          if (notifySchedule[0]) document.getElementById('notify-time-1').value = notifySchedule[0];
+          if (notifySchedule[1]) document.getElementById('notify-time-2').value = notifySchedule[1];
+          if (notifySchedule[2]) document.getElementById('notify-time-3').value = notifySchedule[2];
+        } catch(e) {}
+      }
+
+      document.getElementById('toggle-today-first').checked = bringTodayFirst;
+      updateTabLabelUI();
+    }
+
+    function saveStorageData() {
+      localStorage.setItem('routine_offwhite_master_v6', JSON.stringify(masterData));
+      localStorage.setItem('routine_offwhite_tabs_v6', JSON.stringify(tabNames));
+      localStorage.setItem('routine_offwhite_periods_v6', totalPeriods.toString());
+      localStorage.setItem('routine_offwhite_today_v6', bringTodayFirst.toString());
+      localStorage.setItem('routine_offwhite_notify_times_v6', JSON.stringify(notifySchedule));
+    }
+
+    function saveNotificationSchedule() {
+      const t1 = document.getElementById('notify-time-1').value;
+      const t2 = document.getElementById('notify-time-2').value;
+      const t3 = document.getElementById('notify-time-3').value;
+
+      notifySchedule = [t1, t2, t3];
+      saveStorageData();
+      showToast('৩টি দৈনিক নোটিফিকেশন সময় সেভ হয়েছে!');
+    }
+
+    function updateTabLabelUI() {
+      document.getElementById('label-tab1').innerText = tabNames.tab1;
+      document.getElementById('label-tab2').innerText = tabNames.tab2;
+      document.getElementById('label-tab3').innerText = tabNames.tab3;
+
+      document.getElementById('setting-tab1-name').value = tabNames.tab1;
+      document.getElementById('setting-tab2-name').value = tabNames.tab2;
+      document.getElementById('setting-tab3-name').value = tabNames.tab3;
+
+      document.getElementById('period-count-label').innerText = `${totalPeriods}টি`;
+    }
+
+    function switchTab(tabKey) {
+      currentTab = tabKey;
+
+      document.querySelectorAll('.tab-slide').forEach(b => {
+        b.classList.remove('slide-tab-active');
+        b.classList.add('text-slate-600');
+      });
+
+      const activeBtn = document.getElementById(`btn-${tabKey}`);
+      activeBtn.classList.add('slide-tab-active');
+      activeBtn.classList.remove('text-slate-600');
+
+      renderGrid();
+    }
+
+    function getOrderedDays() {
+      const todayKey = getTodayKey();
+      if (!bringTodayFirst) return [...MASTER_DAYS];
+
+      const todayIndex = MASTER_DAYS.findIndex(d => d.key === todayKey);
+      if (todayIndex === -1) return [...MASTER_DAYS];
+
+      return [
+        ...MASTER_DAYS.slice(todayIndex),
+        ...MASTER_DAYS.slice(0, todayIndex)
+      ];
+    }
+
+    function getPeriodLabel(index) {
+      const ordinalsEn = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th', '11th', '12th'];
+      const ordinalsBn = ['১ম', '২য়', '৩য়', '৪র্থ', '৫ম', '৬ষ্ঠ', '৭ম', '৮ম', '৯ম', '১০ম', '১১তম', '১২তম'];
+      
+      const en = ordinalsEn[index] || `${index + 1}th`;
+      const bn = ordinalsBn[index] || `${index + 1}তম`;
+      return { en, bn };
+    }
+
+    function renderGrid() {
+      const orderedDays = getOrderedDays();
+      const todayKey = getTodayKey();
+
+      const headerRow = document.getElementById('routine-header-row');
+      headerRow.innerHTML = `
+        <th class="p-2.5 w-24 bg-sky-100 text-sky-900 border border-slate-200 font-extrabold text-xs sm:text-sm uppercase tracking-wider">
+          Period / পিরিয়ড
+        </th>
+      `;
+
+      orderedDays.forEach(day => {
+        const isToday = day.key === todayKey;
+        const th = document.createElement('th');
+        th.id = `col-header-${day.key}`;
+        th.className = `p-2 border border-slate-200 w-1/7 min-w-[105px] transition-all relative ${
+          isToday 
+            ? 'bg-amber-100 text-amber-900 font-black ring-1 ring-amber-400' 
+            : 'bg-slate-100 text-slate-800 font-bold'
+        }`;
+
+        th.innerHTML = `
+          ${isToday ? `<span class="absolute top-0.5 right-1 bg-amber-500 text-slate-950 text-[8px] font-black px-1.5 py-0.2 rounded uppercase">TODAY</span>` : ''}
+          <div class="text-sm sm:text-base leading-tight mt-1">${day.nameEn} / ${day.nameBn}</div>
+        `;
+
+        headerRow.appendChild(th);
+      });
+
+      const tbody = document.getElementById('routine-grid-body');
+      tbody.innerHTML = '';
+
+      const activeTabGrid = masterData[currentTab] || {};
+
+      for (let pIdx = 0; pIdx < totalPeriods; pIdx++) {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-slate-200 hover:bg-slate-50 transition-colors';
+
+        const pLabel = getPeriodLabel(pIdx);
+
+        const periodTd = document.createElement('td');
+        periodTd.className = 'p-2 bg-slate-50 border border-slate-200 font-bold text-slate-700 text-center select-none text-xs leading-tight shadow-sm';
+        periodTd.innerHTML = `
+          <div class="text-sm font-extrabold text-sky-700">${pLabel.en}</div>
+          <div class="text-[10px] text-slate-500 font-medium">${pLabel.bn} পিরিয়ড</div>
+        `;
+        tr.appendChild(periodTd);
+
+        orderedDays.forEach(day => {
+          const isToday = day.key === todayKey;
+          const td = document.createElement('td');
+          td.className = `p-1 border border-slate-200 align-middle ${isToday ? 'today-highlight-col' : ''}`;
+
+          const cellData = (activeTabGrid[pIdx] && activeTabGrid[pIdx][day.key]) ? activeTabGrid[pIdx][day.key] : null;
+          const colorObj = CELL_COLORS.find(c => c.id === (cellData?.color || 'sky')) || CELL_COLORS[0];
+
+          const cellDiv = document.createElement('div');
+          cellDiv.className = `routine-grid-cell ${colorObj.bg} ${colorObj.text} rounded-lg p-1.5 flex flex-col items-center justify-center cursor-pointer shadow-sm hover:shadow-md transition-all text-center font-bold text-xs select-none leading-tight overflow-hidden relative group`;
+          cellDiv.onclick = () => openEditModal(pIdx, day.key);
+
+          if (cellData && cellData.text) {
+            cellDiv.innerHTML = `
+              <span class="line-clamp-2 tracking-tight">${cellData.text}</span>
+              ${cellData.startTime ? `<span class="text-[9px] font-mono opacity-80 mt-0.5"><i class="fa-regular fa-clock"></i> ${formatTime(cellData.startTime)}</span>` : ''}
+              ${cellData.subtext ? `<span class="text-[9px] opacity-75 font-normal line-clamp-1">${cellData.subtext}</span>` : ''}
+            `;
+          } else {
+            cellDiv.classList.add('bg-slate-50/50', 'border-dashed', 'border-slate-200', 'hover:bg-slate-100');
+            cellDiv.innerHTML = `<i class="fa-solid fa-plus text-[10px] text-slate-400 group-hover:text-sky-600"></i>`;
+          }
+
+          td.appendChild(cellDiv);
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      }
+    }
+
+    function renderColorPicker() {
+      const grid = document.getElementById('color-picker-grid');
+      grid.innerHTML = '';
+
+      CELL_COLORS.forEach((c, idx) => {
+        const label = document.createElement('label');
+        label.className = 'cursor-pointer flex flex-col items-center gap-1';
+        label.innerHTML = `
+          <input type="radio" name="cell-color" value="${c.id}" ${idx === 0 ? 'checked' : ''} class="peer hidden">
+          <span class="w-8 h-8 rounded-lg ${c.bg} border-2 border-transparent peer-checked:border-sky-600 peer-checked:scale-110 shadow-sm transition flex items-center justify-center text-slate-900 text-xs">
+            <i class="fa-solid fa-check opacity-0 peer-checked:opacity-100"></i>
+          </span>
+          <span class="text-[9px] text-slate-600 font-medium">${c.name}</span>
+        `;
+        grid.appendChild(label);
+      });
+    }
+
+    function openEditModal(periodIdx, dayKey) {
+      document.getElementById('edit-period-idx').value = periodIdx;
+      document.getElementById('edit-day-key').value = dayKey;
+
+      const dayObj = MASTER_DAYS.find(d => d.key === dayKey);
+      const pLabel = getPeriodLabel(periodIdx);
+
+      document.getElementById('cell-modal-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-sky-600"></i> ${dayObj.nameEn} / ${dayObj.nameBn} - ${pLabel.en} (${pLabel.bn})`;
+
+      const cellData = masterData[currentTab]?.[periodIdx]?.[dayKey];
+
+      document.getElementById('input-subject').value = cellData?.text || '';
+      document.getElementById('input-start-time').value = cellData?.startTime || '';
+      document.getElementById('input-end-time').value = cellData?.endTime || '';
+      document.getElementById('input-subtext').value = cellData?.subtext || '';
+
+      const targetColor = cellData?.color || 'sky';
+      const radios = document.getElementsByName('cell-color');
+      radios.forEach(r => {
+        if (r.value === targetColor) r.checked = true;
+      });
+
+      document.getElementById('edit-cell-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-cell-modal').classList.add('hidden');
+    }
+
+    function saveCellData(e) {
+      e.preventDefault();
+
+      const pIdx = parseInt(document.getElementById('edit-period-idx').value, 10);
+      const dayKey = document.getElementById('edit-day-key').value;
+      const text = document.getElementById('input-subject').value.trim();
+      const startTime = document.getElementById('input-start-time').value;
+      const endTime = document.getElementById('input-end-time').value;
+      const subtext = document.getElementById('input-subtext').value.trim();
+      const color = document.querySelector('input[name="cell-color"]:checked')?.value || 'sky';
+
+      if (!masterData[currentTab]) masterData[currentTab] = {};
+      if (!masterData[currentTab][pIdx]) masterData[currentTab][pIdx] = {};
+
+      if (text) {
+        masterData[currentTab][pIdx][dayKey] = { text, startTime, endTime, subtext, color };
+      } else {
+        delete masterData[currentTab][pIdx][dayKey];
+      }
+
+      saveStorageData();
+      renderGrid();
+      closeEditModal();
+      showToast('ছকের তথ্য আপডেট হয়েছে!');
+    }
+
+    function clearCellData() {
+      const pIdx = parseInt(document.getElementById('edit-period-idx').value, 10);
+      const dayKey = document.getElementById('edit-day-key').value;
+
+      if (masterData[currentTab]?.[pIdx]?.[dayKey]) {
+        delete masterData[currentTab][pIdx][dayKey];
+        saveStorageData();
+        renderGrid();
+      }
+      closeEditModal();
+      showToast('তথ্য মুছে ফেলা হয়েছে', 'rose');
+    }
+
+    function toggleSettingsModal() {
+      document.getElementById('settings-modal').classList.toggle('hidden');
+    }
+
+    function toggleBringTodayFirst(isChecked) {
+      bringTodayFirst = isChecked;
+      saveStorageData();
+      renderGrid();
+      showToast(bringTodayFirst ? 'আজকের দিন প্রথমে সেট করা হলো' : 'স্বাভাবিক বার অর্ডার সেট হলো');
+    }
+
+    function saveTabNames() {
+      const t1 = document.getElementById('setting-tab1-name').value.trim();
+      const t2 = document.getElementById('setting-tab2-name').value.trim();
+      const t3 = document.getElementById('setting-tab3-name').value.trim();
+
+      if (t1) tabNames.tab1 = t1;
+      if (t2) tabNames.tab2 = t2;
+      if (t3) tabNames.tab3 = t3;
+
+      saveStorageData();
+      updateTabLabelUI();
+      toggleSettingsModal();
+      showToast('স্লাইড টাইটেল সেভ হয়েছে!');
+    }
+
+    function changePeriodCount(delta) {
+      const newCount = totalPeriods + delta;
+      if (newCount < 1 || newCount > 15) {
+        showToast('পিরিয়ড ১ থেকে ১৫ এর মধ্যে রাখুন!', 'rose');
+        return;
+      }
+      totalPeriods = newCount;
+      saveStorageData();
+      updateTabLabelUI();
+      renderGrid();
+      showToast(`মোট পিরিয়ড ${totalPeriods}টিতে পরিবর্তন করা হয়েছে`);
+    }
+
+    function resetToDemoData() {
+      masterData = getInitialDemoData();
+      tabNames = { tab1: 'School / স্কুল', tab2: 'Tuition / টিউশন', tab3: 'Coaching / কোচিং' };
+      totalPeriods = 8;
+      bringTodayFirst = true;
+      document.getElementById('toggle-today-first').checked = true;
+
+      saveStorageData();
+      updateTabLabelUI();
+      renderGrid();
+      toggleSettingsModal();
+      showToast('ডেমো ডাটায় রিস্টোর সম্পন্ন হয়েছে!');
+    }
+
+    function exportBackupData() {
+      const backupObj = { masterData, tabNames, totalPeriods, bringTodayFirst, notifySchedule };
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
+      const anchor = document.createElement('a');
+      anchor.setAttribute("href", dataStr);
+      anchor.setAttribute("download", `routine_backup_${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      showToast('ডাটা ফাইল নামানো হয়েছে!');
+    }
+
+    function importBackupData(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const imported = JSON.parse(evt.target.result);
+          if (imported.masterData) {
+            masterData = imported.masterData;
+            if (imported.tabNames) tabNames = imported.tabNames;
+            if (imported.totalPeriods) totalPeriods = imported.totalPeriods;
+            if (imported.bringTodayFirst !== undefined) bringTodayFirst = imported.bringTodayFirst;
+            if (imported.notifySchedule) notifySchedule = imported.notifySchedule;
+
+            saveStorageData();
+            updateTabLabelUI();
+            renderGrid();
+            toggleSettingsModal();
+            showToast('ডাটা সফলভাবে ব্যাকআপ থেকে লোড হয়েছে!');
+          }
+        } catch(err) {
+          showToast('ভুল ব্যাকআপ ফাইল!', 'rose');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function showToast(msg, type = 'emerald') {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastIcon = document.getElementById('toast-icon');
+
+      toastMsg.innerText = msg;
+
+      if (type === 'rose') {
+        toastIcon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-base';
+      } else {
+        toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
+      }
+
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+  </script>
+</body>
+</html>
